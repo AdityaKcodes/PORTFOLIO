@@ -3,373 +3,475 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DocTracer – RAG Document Intelligence</title>
+  <title>DocTrace — DRDO Internship</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
+    :root {
+      --bg: #0a0e17;
+      --panel: #111827;
+      --accent: #00f0ff;
+      --accent2: #7c3aed;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
     }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #0b0e14;
-      color: #d4dcec;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
       line-height: 1.6;
-      padding: 2rem 1rem;
     }
-    a {
-      color: #5fc3e4;
-      text-decoration: none;
+
+    /* Animated background grid */
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridMove 20s linear infinite;
     }
-    a:hover {
-      text-decoration: underline;
+    @keyframes gridMove {
+      0% { transform: translate(0,0); }
+      100% { transform: translate(50px,50px); }
     }
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
+
+    /* Floating orbs */
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(80px);
+      opacity: 0.15; z-index: 0;
+      animation: float 10s ease-in-out infinite;
     }
-    h1, h2, h3 {
-      font-weight: 600;
-      letter-spacing: -0.02em;
+    .orb-1 { width: 400px; height: 400px; background: var(--accent); top: -100px; left: -100px; }
+    .orb-2 { width: 300px; height: 300px; background: var(--accent2); bottom: -50px; right: -50px; animation-delay: -5s; }
+    @keyframes float {
+      0%,100% { transform: translate(0,0); }
+      50% { transform: translate(30px,-30px); }
     }
-    h1 {
-      font-size: 2.8rem;
-      color: #e0f2fe;
-      margin-bottom: 0.25rem;
-    }
-    h1 span {
-      color: #5fc3e4;
-    }
-    .subtitle {
-      font-size: 1.2rem;
-      color: #9aaec9;
-      margin-bottom: 2rem;
-      border-left: 3px solid #5fc3e4;
-      padding-left: 1rem;
-    }
-    h2 {
-      font-size: 1.8rem;
-      color: #e0f2fe;
-      margin: 2.5rem 0 1.2rem;
-      border-bottom: 1px solid #1e2a3a;
-      padding-bottom: 0.5rem;
-    }
-    h3 {
-      font-size: 1.2rem;
-      color: #b6c8e0;
-      margin-top: 1.5rem;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.5rem;
-      margin: 1.5rem 0;
-    }
-    .card {
-      background: #141c28;
-      border: 1px solid #1e2a3a;
-      border-radius: 12px;
-      padding: 1.5rem;
-      transition: border-color 0.2s;
-    }
-    .card:hover {
-      border-color: #3a6a8a;
-    }
-    .card h3 {
-      margin-top: 0;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .card .icon {
-      font-size: 1.6rem;
+
+    .container { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh; display: flex; flex-direction: column;
+      justify-content: center; align-items: flex-start; padding: 4rem 0;
     }
     .badge {
-      display: inline-block;
-      background: #1e2a3a;
-      color: #9aaec9;
-      font-size: 0.75rem;
-      padding: 0.2rem 0.8rem;
-      border-radius: 20px;
-      margin-right: 0.4rem;
-      margin-bottom: 0.4rem;
-      border: 1px solid #2a3a4a;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 1rem; border: 1px solid rgba(0,240,255,0.3);
+      border-radius: 999px; font-size: 0.85rem; color: var(--accent);
+      margin-bottom: 1.5rem; animation: fadeInUp 0.8s ease;
     }
-    .arch {
-      background: #0f171f;
-      border: 1px solid #1e2a3a;
-      border-radius: 12px;
-      padding: 2rem 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 1rem 0.5rem;
-      margin: 1.5rem 0;
-      font-size: 0.9rem;
+    .badge::before {
+      content: ''; width: 8px; height: 8px; background: var(--success);
+      border-radius: 50%; animation: pulse 2s infinite;
     }
-    .arch-box {
-      background: #1a2634;
-      border: 1px solid #2a3a4a;
-      border-radius: 8px;
-      padding: 0.6rem 1.2rem;
-      text-align: center;
-      min-width: 100px;
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; line-height: 1.1;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: fadeInUp 0.8s ease 0.2s both;
     }
-    .arch-arrow {
-      color: #5fc3e4;
-      font-size: 1.4rem;
-      padding: 0 0.2rem;
+    .hero .subtitle {
+      font-size: 1.25rem; color: var(--muted); max-width: 600px;
+      line-height: 1.7; margin-bottom: 2rem;
+      animation: fadeInUp 0.8s ease 0.4s both;
     }
-    ul {
-      list-style: none;
-      padding-left: 0;
+    .hero .meta {
+      display: flex; gap: 2rem; flex-wrap: wrap;
+      color: var(--muted); font-size: 0.9rem;
+      animation: fadeInUp 0.8s ease 0.6s both;
     }
-    ul li {
-      padding: 0.3rem 0 0.3rem 1.5rem;
-      position: relative;
+    .meta-item { display: flex; align-items: center; gap: 0.5rem; }
+    .meta-item span { color: var(--accent); font-family: monospace; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    ul li::before {
-      content: "▸";
-      color: #5fc3e4;
-      position: absolute;
-      left: 0;
+
+    /* Terminal window */
+    .terminal {
+      background: var(--panel); border: 1px solid rgba(0,240,255,0.15);
+      border-radius: 12px; padding: 1.5rem; margin-top: 3rem;
+      font-family: 'Courier New', monospace; font-size: 0.9rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      animation: fadeInUp 0.8s ease 0.8s both;
+      max-width: 700px; width: 100%;
     }
+    .terminal-header { display: flex; gap: 6px; margin-bottom: 1rem; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ef4444; } .dot-y { background: #f59e0b; } .dot-g { background: #10b981; }
+    .terminal-line { color: var(--muted); line-height: 1.8; }
+    .terminal-line .cmd { color: var(--accent); }
+    .terminal-line .out { color: var(--text); }
+    .cursor {
+      display: inline-block; width: 8px; height: 16px; background: var(--accent);
+      animation: blink 1s infinite; vertical-align: middle; margin-left: 2px;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* Sections */
+    section { padding: 6rem 0; }
+    .section-title {
+      font-size: 2rem; font-weight: 700; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .section-title::before {
+      content: '//'; color: var(--accent); font-family: monospace; font-weight: 400;
+    }
+    .section-desc {
+      color: var(--muted); max-width: 600px; margin-bottom: 3rem; line-height: 1.7;
+    }
+
+    /* Cards */
+    .grid { display: grid; gap: 1.5rem; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+    .card {
+      background: var(--panel); border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 16px; padding: 2rem; transition: all 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(0,240,255,0.2);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .card:hover::before { opacity: 1; }
+    .card-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 1rem;
+      background: rgba(0,240,255,0.1); border: 1px solid rgba(0,240,255,0.2);
+    }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .card p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+    /* Pipeline flow */
+    .pipeline {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      justify-content: center; margin: 3rem 0;
+    }
+    .pipe-step {
+      background: var(--panel); border: 1px solid rgba(0,240,255,0.2);
+      padding: 1rem 1.5rem; border-radius: 12px;
+      font-family: monospace; font-size: 0.85rem; color: var(--accent);
+    }
+    .pipe-arrow { color: var(--accent2); font-size: 1.2rem; animation: slideRight 1.5s infinite; }
+    @keyframes slideRight { 0%,100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+
+    /* Stats */
+    .stats { display: flex; gap: 3rem; flex-wrap: wrap; margin-top: 2rem; }
+    .stat-item h4 { font-size: 2.5rem; font-weight: 800; color: var(--accent); font-family: monospace; }
+    .stat-item p { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    /* Tags */
+    .tags { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
     .tag {
-      background: #1a2a3a;
-      color: #7ab7d4;
-      padding: 0.2rem 0.8rem;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      border: 1px solid #2a4a5a;
+      padding: 0.5rem 1rem; background: rgba(0,240,255,0.05);
+      border: 1px solid rgba(0,240,255,0.15); border-radius: 8px;
+      font-size: 0.85rem; color: var(--accent); font-family: monospace;
+      transition: all 0.2s; cursor: default;
     }
-    .hr {
-      border: 0;
-      height: 1px;
-      background: linear-gradient(to right, transparent, #1e2a3a, transparent);
-      margin: 2.5rem 0;
+    .tag:hover { background: rgba(0,240,255,0.15); transform: scale(1.05); }
+
+    /* Challenge cards */
+    .challenge-card { border-left: 3px solid var(--warning); }
+    .solution-card { border-left: 3px solid var(--success); }
+    .challenge-card .card-icon { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.2); }
+    .solution-card .card-icon { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.2); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding: 3rem 0; text-align: center; color: var(--muted); font-size: 0.9rem;
     }
-    .footer {
-      text-align: center;
-      color: #5a6e8a;
-      font-size: 0.85rem;
-      border-top: 1px solid #1a2634;
-      padding-top: 2rem;
-      margin-top: 3rem;
-    }
-    .doc-btn {
-      display: inline-block;
-      background: #1a2634;
-      border: 1px solid #2a3a4a;
-      border-radius: 8px;
-      padding: 0.5rem 1rem;
-      color: #5fc3e4;
-      font-size: 0.85rem;
-      margin-top: 0.5rem;
-    }
-    .doc-btn:hover {
-      border-color: #5fc3e4;
-      text-decoration: none;
-    }
-    @media (max-width: 640px) {
-      h1 { font-size: 2rem; }
-      .subtitle { font-size: 1rem; }
-      .arch { flex-direction: column; }
-      .arch-arrow { transform: rotate(90deg); }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.3); border-radius: 4px; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero { padding: 2rem 0; }
+      section { padding: 3rem 0; }
+      .stats { gap: 1.5rem; }
+      .pipeline { flex-direction: column; }
+      .pipe-arrow { transform: rotate(90deg); animation: slideDown 1.5s infinite; }
+      @keyframes slideDown { 0%,100% { transform: rotate(90deg) translateX(0); } 50% { transform: rotate(90deg) translateX(5px); } }
     }
   </style>
 </head>
 <body>
-<div class="container">
 
-  <header>
-    <h1>Doc<span>Trace</span></h1>
-    <div class="subtitle">
-      Fullstack RAG Document Intelligence System<br>
-      <span style="font-size: 0.9rem; color: #7a8ea8;">
-        Summer Internship · May 12 – July 1, 2026
-      </span>
-    </div>
-    <p style="color: #b6c8e0; max-width: 700px;">
-      An AI-native platform that turns unstructured document repositories into
-      searchable, verifiable knowledge — with citations, cross‑document
-      intelligence, and enterprise‑grade security.
-    </p>
-    <div style="margin: 1rem 0 0.5rem;">
-      <span class="badge">#RAG</span>
-      <span class="badge">#Elasticsearch</span>
-      <span class="badge">#Ollama</span>
-      <span class="badge">#OCR</span>
-      <span class="badge">#React</span>
-      <span class="badge">#Node.js</span>
-    </div>
-  </header>
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
 
-  <hr class="hr">
+  <div class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="badge">SYSTEM_ONLINE — DRDO Internship <a style="color: cyan" href="index.html">Portfolio</a></div>
+      <h1>DocTrace<br>Intelligent Document System</h1>
+      <p class="subtitle">
+        A production-grade RAG pipeline End-to-end fullstack development with AI-powered search,
+        OCR, and intelligent document analysis.
+      </p>
+      <div class="meta">
+        <div class="meta-item">📅 <span>May 12 – July 10, 2026</span></div>
+        <div class="meta-item">🏛️ <span>DRDO</span></div>
+        <div class="meta-item">🎓 <span>Amity University, Noida</span></div>
+        <div class="meta-item">💻 <span>Fullstack + AI</span></div>
+      </div>
 
-  <section>
-    <h2>📌 The Problem &amp; Solution</h2>
-    <div class="grid-2">
-      <div class="card">
-        <h3><span class="icon">⚠️</span> The Challenge</h3>
-        <ul>
-          <li>Unstructured case files scattered across legacy systems</li>
-          <li>Manual retrieval consumes hours per query</li>
-          <li>Missed precedents from inability to cross‑reference</li>
-          <li>Scanned PDFs invisible to standard text search</li>
-          <li>Zero citation traceability – no source verification</li>
-        </ul>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div>
+          <div class="dot dot-y"></div>
+          <div class="dot dot-g"></div>
+        </div>
+        <div class="terminal-line"><span class="cmd">$</span> <span class="out">doctrace --init</span></div>
+        <div class="terminal-line"><span class="out">Initializing RAG pipeline...</span></div>
+        <div class="terminal-line"><span class="out">✓ Elasticsearch connected</span></div>
+        <div class="terminal-line"><span class="out">✓ MongoDB synced</span></div>
+        <div class="terminal-line"><span class="out">✓ GLM-OCR model loaded</span></div>
+        <div class="terminal-line"><span class="out">✓ React frontend compiled</span></div>
+        <div class="terminal-line"><span class="cmd">$</span> <span class="out">search "what you got around nirf"</span><span class="cursor"></span></div>
       </div>
-      <div class="card">
-        <h3><span class="icon">✅</span> The Mission</h3>
-        <ul>
-          <li>Build an AI‑native RAG engine over 1,000+ documents</li>
-          <li>Every answer includes <strong>document name + page number</strong></li>
-          <li>Handle both native PDFs and scanned images via OCR</li>
-          <li>Strictly grounded in the uploaded corpus – no hallucination</li>
-          <li><strong>No answer without a citation.</strong></li>
-        </ul>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <h2>🏗️ System Architecture</h2>
-    <div class="arch">
-      <div class="arch-box">React<br><span style="font-size:0.7rem;color:#7a8ea8;">Terminal UI</span></div>
-      <span class="arch-arrow">→</span>
-      <div class="arch-box">Node.js / Express<br><span style="font-size:0.7rem;color:#7a8ea8;">JWT + RBAC</span></div>
-      <span class="arch-arrow">→</span>
-      <div class="arch-box">MongoDB<br><span style="font-size:0.7rem;color:#7a8ea8;">Metadata</span></div>
-      <div class="arch-box">Elasticsearch<br><span style="font-size:0.7rem;color:#7a8ea8;">BM25 Index</span></div>
-      <span class="arch-arrow">→</span>
-      <div class="arch-box">Ollama LLM<br><span style="font-size:0.7rem;color:#7a8ea8;">RAG Pipeline</span></div>
-    </div>
-    <p style="font-size:0.9rem; color:#9aaec9; text-align:center;">
-      Stateless design · Polyglot persistence · Decoupled AI layer
-    </p>
-  </section>
+    <!-- Overview -->
+    <section>
+      <h2 class="section-title">Project Overview</h2>
+      <p class="section-desc">
+        DocTrace solves the critical challenge of document discovery within large repositories of case files
+        and operational records. It combines Elasticsearch, MongoDB, Node.js, React, and AI models into a
+        cohesive RAG (Retrieval-Augmented Generation) system.
+      </p>
+      <div class="pipeline">
+        <div class="pipe-step">Upload</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">Parse & Chunk</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">Elasticsearch Index</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">AI Query</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">Cited Response</div>
+      </div>
+      <div class="stats">
+        <div class="stat-item"><h4>10+</h4><p>Documents Tested</p></div>
+        <div class="stat-item"><h4>227</h4><p>Max Results Returned</p></div>
+        <div class="stat-item"><h4>11</h4><p>Major Challenges Solved</p></div>
+        <div class="stat-item"><h4>70s</h4><p>Avg OCR Page Time</p></div>
+      </div>
+    </section>
 
-  <section>
-    <h2>⚡ Key Features</h2>
-    <div class="grid-2">
-      <div class="card">
-        <h3><span class="icon">🔍</span> RAG Search</h3>
-        <p>Natural language queries over the document corpus. Every response is grounded in retrieved chunks and includes <strong>document name + page number</strong>.</p>
+    <!-- Tech Stack -->
+    <section>
+      <h2 class="section-title">Technology Stack</h2>
+      <p class="section-desc">Modern, production-grade technologies chosen for scalability, performance, and AI integration.</p>
+      <div class="grid grid-4">
+        <div class="card">
+          <div class="card-icon">⚛️</div>
+          <h3>React</h3>
+          <p>Frontend UI with terminal aesthetic, dark/light themes, and real-time status updates.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🟢</div>
+          <h3>Node.js / Express</h3>
+          <p>Backend orchestration layer for document processing, search, and AI interaction.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🍃</div>
+          <h3>MongoDB</h3>
+          <p>Primary database for document metadata, user sessions, upload records, and audit logs.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔍</div>
+          <h3>Elasticsearch</h3>
+          <p>BM25-powered full-text search with chunked document indexing and MLT queries.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧠</div>
+          <h3>AI Model (Ollama)</h3>
+          <p>RAG pipeline with zero-shot term extraction and structured citation generation.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">👁️</div>
+          <h3>GLM-OCR</h3>
+          <p>Vision-language model for high-accuracy text extraction from scanned PDFs.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔐</div>
+          <h3>JWT + RBAC</h3>
+          <p>Role-based access control with Superadmin and Default user tiers.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>Audit Logging</h3>
+          <p>Comprehensive action tracking with timestamps for compliance and security.</p>
+        </div>
       </div>
-      <div class="card">
-        <h3><span class="icon">📄</span> OCR Integration</h3>
-        <p>GLM‑OCR automatically extracts text from scanned PDFs. Text‑density check routes low‑text documents through OCR – no document left unsearchable.</p>
-      </div>
-      <div class="card">
-        <h3><span class="icon">🔗</span> AutoAnalysis</h3>
-        <p>Triggered on upload – identifies related documents using Elasticsearch "More Like This" (MLT) and extracts key terms for immediate cross‑reference.</p>
-      </div>
-      <div class="card">
-        <h3><span class="icon">📊</span> CaseView</h3>
-        <p>Deep cross‑document intelligence: auto‑generated synopsis, entity extraction, timeline reconstruction, and risk flagging – all grounded in the source corpus.</p>
-      </div>
-      <div class="card">
-        <h3><span class="icon">🛡️</span> Security &amp; Governance</h3>
-        <p>JWT dual‑token system, role‑based access control (Superadmin / Default User), and comprehensive audit logging for every state‑changing action.</p>
-      </div>
-      <div class="card">
-        <h3><span class="icon">⚙️</span> Performance</h3>
-        <p>Batch DB queries, zombie chunk cleanup, and concurrent folder uploads – tested with 1,000+ documents and stable under load.</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <h2>🧰 Tech Stack</h2>
-    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 1.5rem;">
-      <span class="tag">React</span>
-      <span class="tag">Node.js</span>
-      <span class="tag">Express</span>
-      <span class="tag">MongoDB</span>
-      <span class="tag">Elasticsearch</span>
-      <span class="tag">Ollama (LLM)</span>
-      <span class="tag">GLM‑OCR</span>
-      <span class="tag">JWT</span>
-      <span class="tag">Tailwind CSS</span>
-    </div>
-  </section>
+    <!-- Key Features -->
+    <section>
+      <h2 class="section-title">Key Features</h2>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-icon">🔎</div>
+          <h3>AI-Powered Search</h3>
+          <p>Natural language queries are processed through AI term extraction, Elasticsearch retrieval, and context-aware response generation with precise document citations: <em>"Found: [document_name] [page_num]"</em>.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📄</div>
+          <h3>Smart OCR Pipeline</h3>
+          <p>Text-density detection routes scanned PDFs to GLM-OCR automatically. Robust error handling prevents server crashes during resource-intensive OCR operations on batch-processed documents.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🤖</div>
+          <h3>AutoAnalysis</h3>
+          <p>Upon upload, the system extracts key terms and uses Elasticsearch "More Like This" queries to identify related documents, enabling instant cross-referencing and case analysis.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📋</div>
+          <h3>Case-View & Entities</h3>
+          <p>Aggregates related documents into a synthesized view with extracted entities (persons, organizations, locations), chronological timelines, and AI-generated synopses.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Batch Processing</h3>
+          <p>Optimized metadata retrieval with batching (25 per batch) reduced database queries from N individual calls to N/25, enabling smooth handling of 1000+ results.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🛡️</div>
+          <h3>Security & Audit</h3>
+          <p>JWT authentication with refresh tokens, RBAC with two distinct roles, and a complete audit trail of all uploads, deletions, renames, and searches accessible only to superadmins.</p>
+        </div>
+      </div>
+    </section>
 
-  <section>
-    <h2>🧠 Challenges &amp; Solutions</h2>
-    <div class="grid-2">
-      <div class="card">
-        <h3><span class="icon">🔧</span> System Setup</h3>
-        <p>Elasticsearch, MongoDB, and Ollama required extensive environment tuning. Solved with systematic configuration and moving the AI model to a GPU‑backed VM.</p>
+    <!-- Challenges -->
+    <section>
+      <h2 class="section-title">Challenges & Solutions</h2>
+      <div class="grid grid-2">
+        <div class="card challenge-card">
+          <div class="card-icon">⚠️</div>
+          <h3>Static Query Term Extraction</h3>
+          <p>Regex-based term extraction was too rigid for natural language queries, causing poor retrieval and incomplete AI context.</p>
+        </div>
+        <div class="card solution-card">
+          <div class="card-icon">✅</div>
+          <h3>AI-Driven Term Extraction</h3>
+          <p>Implemented zero-shot prompting so the AI model dynamically extracts searchable terms, dramatically improving Elasticsearch relevance and response quality.</p>
+        </div>
+        <div class="card challenge-card">
+          <div class="card-icon">⚠️</div>
+          <h3>Scaling to 100+ Documents</h3>
+          <p>Individual DB queries per Elasticsearch result created bottlenecks and server crashes under concurrent load.</p>
+        </div>
+        <div class="card solution-card">
+          <div class="card-icon">✅</div>
+          <h3>Batch Processing & Cleanup</h3>
+          <p>Batching metadata requests into groups of 25, combined with zombie chunk cleanup and robust error handling, enabled 100+ document corpora handling.</p>
+        </div>
+        <div class="card challenge-card">
+          <div class="card-icon">⚠️</div>
+          <h3>OCR Server Instability</h3>
+          <p>GLM-OCR's computational intensity caused backend crashes when requests failed or timed out.</p>
+        </div>
+        <div class="card solution-card">
+          <div class="card-icon">✅</div>
+          <h3>Graceful Error Handling</h3>
+          <p>Comprehensive try-catch blocks, fallback mechanisms, and request timeout management stabilized the OCR pipeline with proper resource management.</p>
+        </div>
       </div>
-      <div class="card">
-        <h3><span class="icon">🔎</span> Static Query Terms</h3>
-        <p>RegEx failed on natural language. Switched to zero‑shot LLM term extraction – dramatically improved retrieval relevance.</p>
-      </div>
-      <div class="card">
-        <h3><span class="icon">🧩</span> AI Response Formatting</h3>
-        <p>Unstructured outputs → iterative prompt engineering with few‑shot examples to force “Found: [doc] [page]” citations.</p>
-      </div>
-      <div class="card">
-        <h3><span class="icon">📈</span> Scaling to 1,000+ Docs</h3>
-        <p>Individual DB queries per ES hit caused crashes. Batched metadata requests (25 at a time) – now handles 1,000+ results stably.</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <h2>📈 Impact &amp; Outcomes</h2>
-    <ul style="columns: 1; max-width: 700px;">
-      <li><strong>90–95% citation accuracy</strong> in AI responses under standard operating conditions.</li>
-      <li><strong>96% reduction</strong> in DB round‑trips for large result sets via batched queries.</li>
-      <li>Stable handling of <strong>1,000+ documents</strong> – refactored from a 200‑result crash ceiling.</li>
-      <li>Full audit trail and RBAC – compliance‑ready for legal/enterprise use.</li>
-      <li>Modular architecture enabling future upgrades (e.g., alternate OCR models, export formats).</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>📄 Documentation</h2>
-    <p style="color:#b6c8e0; max-width:700px; margin-bottom:1rem;">
-      Full technical documentation from the development period — including honest known-limitations
-      and measured accuracy figures, not just polished claims.
-    </p>
-    <div class="grid-2">
-      <div class="card">
-        <h3><span class="icon">🧾</span> Codebase Technical Testimony</h3>
-        <p style="margin-bottom:1rem;">
-          Module-by-module architecture breakdown, route tables, accuracy measures, and known
-          limitations documented during development — for technical reviewers.
-        </p>
-        <a href="/docs/DocTrace_Technical_Testimony_Aditya_Kaushal.pdf" target="_blank" class="doc-btn">
-          ⬇ Download PDF
-        </a>
+    <!-- Impact -->
+    <section>
+      <h2 class="section-title">Impact & Outcomes</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-icon">🚀</div>
+          <h3>Production-Ready RAG</h3>
+          <p>Replaced manual document searching with an AI-powered system capable of understanding natural language and returning precise, cited responses.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📁</div>
+          <h3>Zero-Format Limitations</h3>
+          <p>GLM-OCR integration ensures scanned case files, historical records, and image-based documents are fully searchable.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔗</div>
+          <h3>Cross-Document Intelligence</h3>
+          <p>AutoAnalysis and Case-View automatically discover relationships between documents, enabling comprehensive case analysis.</p>
+        </div>
       </div>
-      <div class="card">
-        <h3><span class="icon">📋</span> Internship Completion Report</h3>
-        <p style="margin-bottom:1rem;">
-          Formal report covering project scope, methodology, challenges solved, and outcomes —
-          submitted at internship completion.
-        </p>
-        <a href="/docs/DocTrace_Internship_Completion_Report_Aditya_Kaushal.pdf" target="_blank" class="doc-btn">
-          ⬇ Download PDF
-        </a>
+      <div class="tags">
+        <span class="tag">Retrieval-Augmented Generation</span>
+        <span class="tag">Elasticsearch BM25</span>
+        <span class="tag">GLM-OCR</span>
+        <span class="tag">Node.js</span>
+        <span class="tag">React</span>
+        <span class="tag">MongoDB</span>
+        <span class="tag">JWT Authentication</span>
+        <span class="tag">RBAC</span>
+        <span class="tag">Prompt Engineering</span>
+        <span class="tag">Fullstack Development</span>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <footer class="footer">
-    <p>
-      Built during internship at <strong>[Organization Name]</strong> under the mentorship of <strong>[Supervisor Name]</strong>.
-    </p>
-    <p style="margin-top: 0.5rem;">
-      Presented by <strong>Aditya Kaushal</strong> · B.Tech CSE, Amity University, Noida · A2305224368
-    </p>
-    <p style="margin-top: 0.5rem; font-size:0.75rem;">
-      DocTracer &bull; Fullstack RAG Document Intelligence System &bull; Summer 2026
-    </p>
-  </footer>
+    <!-- Footer -->
+    <footer>
+      <p>Built with precision at <a href="#">Defence Research & Development Organisation (DRDO)</a></p>
+      <p style="margin-top: 0.5rem; opacity: 0.6;">Aditya Kaushal · Amity University, Noida · 2026</p>
+    </footer>
+  </div>
 
-</div>
+  <script>
+    // Intersection Observer for scroll animations
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.card, .pipe-step').forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.transition = 'all 0.6s ease';
+      observer.observe(el);
+    });
+
+    // Typewriter effect for terminal
+    const terminalLines = document.querySelectorAll('.terminal-line');
+    terminalLines.forEach((line, i) => {
+      line.style.opacity = '0';
+      setTimeout(() => {
+        line.style.transition = 'opacity 0.3s';
+        line.style.opacity = '1';
+      }, 1000 + (i * 400));
+    });
+  </script>
 </body>
 </html>
